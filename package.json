@@ -1,0 +1,9 @@
+{
+  "name": "clean-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "description": "케어툴박스 — 에어컨·세탁기 청소·수리 현장 공구 44종 큐레이션 + 쿠팡 최저가 검색 + 전국 오더 확장 모듈 (Vercel 무서버)",
+  "engines": {
+    "node": ">=18"
+  }
+}

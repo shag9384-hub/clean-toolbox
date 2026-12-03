@@ -1,0 +1,106 @@
+# 케어툴박스 (https://clean-toolbox.vercel.app)
+# 에어컨·세탁기 청소·수리 현장 공구함 — 검색 엔진은 허용, AI 학습·수집 크롤러는 차단합니다.
+
+# ── 검색 엔진 (네이버 Yeti · 구글 Googlebot · 빙 Bingbot · 다음 Daum) ──
+User-agent: Yeti
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+User-agent: Daum
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+User-agent: Daumoa
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /blocked.html
+
+# ── AI 학습·수집 크롤러 (vercel.json에서 307로 /blocked.html 이동) ──
+User-agent: GPTBot
+Disallow: /
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: YouBot
+Disallow: /
+
+User-agent: AI2Bot
+Disallow: /
+
+User-agent: DuckAssistBot
+Disallow: /
+
+# ── 사람이 공유할 때 쓰는 미리보기 크롤러는 허용 ──
+User-agent: kakaotalk-scrap
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Threads
+Allow: /
+
+Sitemap: https://clean-toolbox.vercel.app/sitemap.xml
