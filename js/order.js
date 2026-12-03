@@ -324,12 +324,16 @@
       return Math.abs(a) < 1e-6 ? [p[0][0], p[0][1], 0] : [cx / (3 * a), cy / (3 * a), Math.abs(a / 2)];
     }
 
+    /* 인증점이 있는 지역 표시 */
+    var hasBranch = {};
+    branchesForService().forEach(function (br) { hasBranch[nat ? br.r : br.n] = true; });
+
     var labels = [];
     groups.forEach(function (rs, k) {
       var path = document.createElementNS(NS, 'path');
       path.setAttribute('d', rs.map(function (r) { return 'M' + r.map(pt).join('L') + 'Z'; }).join(''));
       path.setAttribute('fill-rule', 'evenodd');
-      path.setAttribute('class', 'map-region' + (!nat && k === state.selected ? ' is-sel' : ''));
+      path.setAttribute('class', 'map-region' + (hasBranch[k] ? ' has-branch' : '') + (!nat && k === state.selected ? ' is-sel' : ''));
       path.setAttribute('tabindex', '0');
       path.setAttribute('role', 'button');
       path.setAttribute('aria-label', k);
@@ -367,19 +371,6 @@
       labels.push(t);
     });
 
-    /* 지금 서비스하는 지점 위치 표시 (시·도 지도에서만 — 전국 지도는 시·도 선택용) */
-    if (!nat) branchesForService().forEach(function (br) {
-      if (!br.p) return;
-      var p = P([br.p[0] * Q, br.p[1] * Q]);
-      if (p[0] < 8 || p[0] > W - 8 || p[1] < 8 || p[1] > height - 8) return;
-      var c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', p[0].toFixed(1));
-      c.setAttribute('cy', p[1].toFixed(1));
-      c.setAttribute('r', nat ? 3.4 : 3.8);
-      c.setAttribute('class', 'map-dot');
-      svg.appendChild(c);
-    });
-
     var bp = document.createElementNS(NS, 'path');
     bp.setAttribute('d', bd.join(''));
     bp.setAttribute('class', 'map-line');
@@ -387,10 +378,10 @@
     labels.forEach(function (t) { svg.appendChild(t); });
 
     box.replaceChildren(svg);
-    if (!nat) {
+    if (Object.keys(hasBranch).length) {
       var legend = document.createElement('p');
       legend.className = 'map-legend';
-      legend.innerHTML = '<i aria-hidden="true"></i> 초록 점 = 인증점 위치';
+      legend.innerHTML = '<i aria-hidden="true"></i> 초록 지역 = 인증점 있는 곳';
       box.appendChild(legend);
     }
     mapDrawn = true;

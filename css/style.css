@@ -1702,7 +1702,12 @@ button { cursor: pointer; }
 .map-region:hover,
 .map-region:focus { fill: #2f5c8f; }
 
-.map-region.is-sel { fill: #f0a13c; stroke: #ffc477; }
+.map-region.has-branch { fill: #24584a; }
+.map-region.has-branch:hover,
+.map-region.has-branch:focus { fill: #2d6b59; }
+
+.map-region.is-sel,
+.map-region.has-branch.is-sel { fill: #f0a13c; stroke: #ffc477; stroke-width: 1.6; }
 
 .map-line {
   fill: none;
@@ -1738,11 +1743,11 @@ button { cursor: pointer; }
 }
 
 .map-legend i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.18);
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #24584a;
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.5);
 }
 
 .map-loading {
