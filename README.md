@@ -22,9 +22,11 @@ clean-toolbox/
 │   ├── find.js         #   동네·주소 문자열 → 시·군·구/동 검색
 │   └── network.js      #   공식인증점 15곳 + 한스홈케어 + 본사 고객센터
 ├── api/search.js       # 쿠팡 파트너스 Open API 프록시 (HMAC-SHA256, 15분 캐시)
+├── google-apps-script.gs  # 견적 접수 → 구글 시트 저장용 Apps Script 웹앱 (복붙 5단계)
 ├── tools/build.mjs     # catalog.js → index.html 카드/칩 재생성
 ├── tools/fetch-network.py  # 공식인증점 공개 목록 → js/data/network.js 재생성
 ├── tools/gen_og.py     # OG 카드(1200×630) 생성
+├── tools/test-sheet-script.py  # 견적 시트 스크립트 검증(가짜 스프레드시트로 42개 확인)
 ├── assets/             # favicon.svg · og_card.jpg
 ├── robots.txt · sitemap.xml · blocked.html · vercel.json
 ```
@@ -96,17 +98,60 @@ python3 tools/fetch-network.py    # → js/data/network.js
 - 공유 링크: `https://clean-toolbox.vercel.app/?s=repair` (wclean·aclean) 로 오더 탭이 바로 열린다.
 - 위치 권한: `vercel.json`의 `Permissions-Policy`가 `geolocation=(self)`라야 「📍 내 위치」가 동작한다(`()`이면 차단).
 
-## 오더 접수 연결 (확장 지점)
+## 오더 접수 연결 (구글 시트)
 
 `js/order.js` 상단:
 
 ```js
-var ORDER_API_URL = '';   // 구글 시트 웹앱 URL 또는 Supabase Edge Function URL
+var ORDER_API_URL = '';   // 구글 시트 웹앱 URL (또는 Supabase Edge Function URL)
 ```
 
 - 비어 있으면: 입력값을 **어디에도 전송하지 않고** "오픈 준비 중" 모달 + 문의 내용 복사/문의 링크 안내.
 - 채우면: `POST` JSON(`sido, sigungu, device, service, memo, phone, source, createdAt`) → 응답 `{ ok:true }` 시 접수 완료 모달.
-- 구글 시트 웹앱은 `doPost` 에서 `e.postData.contents` 를 시트에 append 하고 `{ok:true}` 를 반환하면 바로 붙는다.
+
+### 1분 설치 — 구글 시트 웹앱
+
+준비된 코드: [`google-apps-script.gs`](google-apps-script.gs) (혜민 사주에서 쓰던 Apps Script 패턴과 동일)
+
+1. 구글 드라이브 → 새로 만들기 → **Google 스프레드시트** (예: `케어툴박스 견적 접수`)
+2. 시트 메뉴 **[확장 프로그램] → [Apps Script]**
+3. 기본 코드(`Code.gs`)를 모두 지우고 `google-apps-script.gs` 내용을 그대로 붙여넣고 저장(⌘S)
+   - 위쪽 함수 선택창에서 `setup` → **[실행]** 한 번 하면 `견적접수` 시트·머리글·상태 색이 자동 생성
+   - 건너뛰어도 첫 접수 때 같은 모양으로 자동 생성된다.
+4. **[배포] → [새 배포] → 유형 "웹 앱"**
+   - 다음 사용자로 실행: **나**
+   - 액세스 권한: **모든 사용자** (Google 계정 없이도 접수되려면 이 값)
+   - [배포] → [액세스 승인] → 허용 → 나오는 **웹 앱 URL**(`.../exec`) 복사
+5. 복사한 URL을 `js/order.js` 의 `ORDER_API_URL` 에 넣고 커밋·배포 → 접수 즉시 시트에 쌓인다.
+
+### 시트에 쌓이는 열
+
+`접수시각 · 접수번호 · 고객명 · 연락처 · 시·도 · 시·군·구 · 기기 · 희망 서비스 · 증상 메모 · 상태 · 담당 메모 · 유입 · 원문(JSON)`
+
+- 접수시각은 서울 시각(`2026-12-04 16:19:51`), 접수번호는 `CT-20261204-1619-4821` 형식으로 자동 생성.
+- **상태** 열은 드롭다운(신규·연락완료·방문예약·완료·취소)이고 색으로 구분된다. **담당 메모**는 사장님이 직접 적는 칸.
+- 연락처는 문자 서식(`@`)이라 앞자리 0이 유지되고, 메모는 1,000자까지 저장.
+- 같은 접수(초 단위 접수시각 + 번호)가 두 번 들어오면 한 줄만 남긴다. 같은 번호로 10분에 5건까지만 받는다(스팸 방지).
+- `GET` 은 핑(`{ok:true}`)만 돌려준다 — 손님 연락처가 공개 주소로 새지 않게 접수 목록은 내보내지 않는다.
+
+### 코드를 고친 뒤
+
+- [배포] → [배포 관리] → 연필(수정) → 버전 **새 버전** → [배포] (URL 유지). 새 배포를 또 만들면 URL이 새로 생긴다.
+- 새 접수를 메일로 받고 싶으면 `CFG.MAIL_ON_ORDER = true` (메일 권한 승인 1회 추가).
+  권한 승인이 번거로우면 시트 메뉴 [도구] → **알림 설정** 으로 대신할 수 있다.
+- 편집기에서 실행하는 확인 도구: `setup` · `selfCheck` · `testWrite`(테스트 1줄 기록) · `summary`(서비스별·상태별 집계)
+
+### CORS
+
+구글 Apps Script 웹앱은 `OPTIONS` 사전 요청을 처리하지 않아 `Content-Type: application/json` 으로 보내면 브라우저가 막는다.
+그래서 `js/order.js` 는 **`text/plain;charset=UTF-8`** 로 보낸다(사전 요청 없음). 서버 `doPost` 는 본문 문자열을 그대로 `JSON.parse` 하므로 형식은 같다.
+
+### 검증 (스프레드시트 없이)
+
+```bash
+pip install quickjs          # 없을 때만
+python3 tools/test-sheet-script.py    # 가짜 스프레드시트로 42개 항목 확인
+```
 
 지금 바로 문의할 수 있는 경로는 오더 탭 상단 카드와 모달에서 **당근 동네업체 `한스홈케어`**(`daangn.com/kr/local-profile/한스홈케어-1vm4bhryn8nq`), 스레드 `@hans_homecare_`, 인포크 `link.inpock.co.kr/hak` 로 연결된다.
 

@@ -811,7 +811,10 @@
 
       fetch(ORDER_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        /* 구글 시트 웹앱(Apps Script)은 OPTIONS 사전 요청을 받지 않는다.
+         * 'application/json' 대신 'text/plain' 으로 보내면 사전 요청 없이 바로 전송되고,
+         * 서버(doPost)는 본문을 그대로 JSON.parse 해서 읽는다. */
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(payload)
       })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json().catch(function () { return {}; }); })
