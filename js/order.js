@@ -18,8 +18,13 @@
   ];
 
   /* 오더 접수 엔드포인트 (구글 시트 웹앱 / Supabase Edge Function 주소를 넣으면 즉시 작동)
-   * 비워 두면 '오픈 준비 중' 안내로 동작하고, 입력값은 어디에도 전송하지 않는다. */
+   * 비워 두면 '빠른 견적 접수' 폼·폼 점프 버튼·'견적 접수' 링크를 화면에서 아예 숨긴다.
+   * (index.html 의 form 은 hidden 으로 시작하고, 여기 값이 있을 때만 JS 가 다시 보여 준다.)
+   * 채우면 폼·검증·접수 모달이 그대로 되살아난다. */
   var ORDER_API_URL = '';
+
+  /* 접수 API 가 연결됐을 때만 견적 폼을 노출한다 */
+  function formOn() { return !!ORDER_API_URL; }
 
   var NEAR_KM = 50;
   var MAX_BRANCH = 5;
@@ -160,7 +165,7 @@
 
     renderSvcBar();
     if (on) {
-      syncFormService();
+      if (formOn()) syncFormService();
       if (state.selected || state.region) {
         state.here = posOf(key(), '');
       }
@@ -542,6 +547,10 @@
     if (m.note) body += '<p class="branch__muted">' + esc(m.note) + '</p>';
 
     var actions = '';
+    /* 견적 폼이 숨겨진 동안에는 폼으로 보내는 '견적 접수' 링크도 감춘다 */
+    var links = Array.isArray(m.links) ? m.links.filter(function (l) {
+      return l && l.href && (formOn() || l.href !== '#orderForm');
+    }) : [];
     if (m.phone) {
       actions += '<span class="branch__phone">' + esc(m.phone) + '</span>';
       if (isMobile(m.phone)) {
@@ -555,14 +564,14 @@
       } else {
         actions += '<div class="branch__btns"><a class="btn-tel" href="' + esc(telHref(m.phone)) + '">📞 연락 문의하기</a></div>';
       }
-    } else if (Array.isArray(m.links)) {
-      actions += '<div class="branch__btns branch__btns--wrap">' + m.links.map(function (l) {
+    } else if (links.length) {
+      actions += '<div class="branch__btns branch__btns--wrap">' + links.map(function (l) {
         var ext = /^https?:/i.test(l.href) ? ' target="_blank" rel="noopener noreferrer nofollow"' : '';
         return '<a class="btn-tel" href="' + esc(l.href) + '"' + ext + '>' + esc(l.label) + ' ↗</a>';
       }).join('') + '</div>';
     }
 
-    if (m.url && /^https?:\/\//i.test(m.url) && !(Array.isArray(m.links) && m.links.length)) {
+    if (m.url && /^https?:\/\//i.test(m.url) && !links.length) {
       actions += '<a class="branch__home" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer nofollow">인증점 미니홈피 바로가기 ↗</a>';
     }
 
@@ -620,11 +629,14 @@
         ? ((state.here && state.here.label === '현재 위치') ? '현재 위치에서' : '선택한 지역에서') + ' 가까운 순서입니다. 문자·전화로 바로 문의하세요.'
         : '가까운 ' + esc(S.label) + ' 인증점이 아직 없습니다. 본사에서 안내해 드립니다.') + '</p>';
 
+    var quoteBtn = formOn()
+      ? '<button type="button" class="btn-quote-jump" id="quoteJump">📝 전화 없이 빠른 견적 접수 →</button>'
+      : '';
+
     list.innerHTML = picked.length
-      ? picked.map(branchCardHtml).join('') +
-        '<button type="button" class="btn-quote-jump" id="quoteJump">📝 전화 없이 빠른 견적 접수 →</button>'
+      ? picked.map(branchCardHtml).join('') + quoteBtn
       : '<p class="branch-empty">이 지역은 아직 공식인증점이 없어요. 인천은 한스홈케어, 그 외 지역은 본사 고객센터로 문의해 주세요.</p>' +
-        '<button type="button" class="btn-quote-jump" id="quoteJump">📝 전화 없이 빠른 견적 접수 →</button>';
+        quoteBtn;
   }
 
   /* ── 내 위치 ──────────────────────────────────── */
@@ -702,7 +714,7 @@
 
   function goQuote() {
     var form = byId('orderForm');
-    if (!form) return;
+    if (!form || !formOn()) return;
     prefillForm();
     try { form.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { form.scrollIntoView(); }
     var phone = byId('phone');
@@ -737,7 +749,7 @@
 
   function bindForm() {
     var form = byId('orderForm');
-    if (!form) return;
+    if (!form || !formOn()) return;
 
     var sido = byId('regionSido');
     var sigungu = byId('regionSigungu');
@@ -766,7 +778,7 @@
       memo.addEventListener('input', function () { memoCount.textContent = String(memo.value.length); });
     }
 
-    if (foot && ORDER_API_URL) {
+    if (foot) {
       foot.textContent = '입력하신 정보는 오더 매칭 목적으로만 사용됩니다.';
       if (notice) notice.hidden = true;
     }
@@ -943,6 +955,12 @@
     bindPartner();
   }
 
+  /* 접수 API 가 없으면 견적 폼을 화면에서 빼 둔다 (JS 없이도 hidden 유지) */
+  function applyApiState() {
+    var form = byId('orderForm');
+    if (form) form.hidden = !formOn();
+  }
+
   function init() {
     NET = window.CT_NETWORK || {};
     SVCS = NET.services || [];
@@ -954,6 +972,7 @@
     FIND = window.SESU_FIND || null;
     FEATS = buildFeatures();
 
+    applyApiState();
     fillFormRegions();
     bind();
     renderTabs();
@@ -970,7 +989,7 @@
 
   function fail() {
     var box = byId('regionMap');
-    if (box) box.innerHTML = '<p class="map-loading">지역 데이터를 불러오지 못했습니다. 새로고침하거나 아래 견적 폼을 이용해 주세요.</p>';
+    if (box) box.innerHTML = '<p class="map-loading">지역 데이터를 불러오지 못했습니다. 새로고침하거나 본사 고객센터(1833-3363)로 문의해 주세요.</p>';
     var panel = byId('branchHead');
     if (panel) panel.innerHTML = '<p class="branch-desc">지역 데이터를 불러오지 못했습니다. 본사 고객센터(1833-3363)로 문의해 주세요.</p>';
   }
@@ -998,6 +1017,7 @@
 
   /* ?s=repair·wclean·aclean 공유 링크로 바로 열기 */
   function boot() {
+    applyApiState();
     var qs = '';
     try { qs = new URLSearchParams(location.search).get('s') || ''; } catch (e) { qs = ''; }
     if (qs) {
