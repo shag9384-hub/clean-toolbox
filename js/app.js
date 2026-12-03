@@ -109,6 +109,10 @@
 
   function isModalOpen() { return modalEl && !modalEl.hidden; }
 
+  /* 전국 오더 모듈(js/order.js)이 같은 모달·토스트를 쓴다 */
+  window.CTModal = openModal;
+  window.CTToast = toast;
+
   if (modalEl) {
     modalEl.addEventListener('click', function (e) {
       var closer = e.target.closest('[data-close]');
@@ -204,6 +208,7 @@
       p.classList.toggle('is-active', on);
       p.hidden = !on;
     });
+    if (name === 'order' && window.CTOrder) window.CTOrder.activate();
     if (opts.hash !== false && history.replaceState) {
       history.replaceState(null, '', name === 'tools' ? location.pathname + location.search : '#' + name);
     }
@@ -687,210 +692,6 @@
           try { target.scrollIntoView({ block: 'start' }); } catch (e) { target.scrollIntoView(); }
         }, 60);
       }
-    });
-  }
-
-  /* ── 오더 폼 ──────────────────────────────────── */
-  var REGIONS = {
-    '서울특별시': ['종로구', '중구', '용산구', '성동구', '광진구', '동대문구', '중랑구', '성북구', '강북구', '도봉구', '노원구', '은평구', '서대문구', '마포구', '양천구', '강서구', '구로구', '금천구', '영등포구', '동작구', '관악구', '서초구', '강남구', '송파구', '강동구'],
-    '부산광역시': ['중구', '서구', '동구', '영도구', '부산진구', '동래구', '남구', '북구', '해운대구', '사하구', '금정구', '강서구', '연제구', '수영구', '사상구', '기장군'],
-    '대구광역시': ['중구', '동구', '서구', '남구', '북구', '수성구', '달서구', '달성군', '군위군'],
-    '인천광역시': ['중구', '동구', '미추홀구', '연수구', '남동구', '부평구', '계양구', '서구', '강화군', '옹진군'],
-    '광주광역시': ['동구', '서구', '남구', '북구', '광산구'],
-    '대전광역시': ['동구', '중구', '서구', '유성구', '대덕구'],
-    '울산광역시': ['중구', '남구', '동구', '북구', '울주군'],
-    '세종특별자치시': ['세종시'],
-    '경기도': ['수원시', '성남시', '고양시', '용인시', '부천시', '안산시', '안양시', '남양주시', '화성시', '평택시', '의정부시', '시흥시', '파주시', '광명시', '김포시', '군포시', '광주시', '이천시', '양주시', '오산시', '구리시', '안성시', '포천시', '의왕시', '하남시', '여주시', '양평군', '동두천시', '과천시', '가평군', '연천군'],
-    '강원특별자치도': ['춘천시', '원주시', '강릉시', '동해시', '태백시', '속초시', '삼척시', '홍천군', '횡성군', '영월군', '평창군', '정선군', '철원군', '화천군', '양구군', '인제군', '고성군', '양양군'],
-    '충청북도': ['청주시', '충주시', '제천시', '보은군', '옥천군', '영동군', '증평군', '진천군', '괴산군', '음성군', '단양군'],
-    '충청남도': ['천안시', '공주시', '보령시', '아산시', '서산시', '논산시', '계룡시', '당진시', '금산군', '부여군', '서천군', '청양군', '홍성군', '예산군', '태안군'],
-    '전북특별자치도': ['전주시', '군산시', '익산시', '정읍시', '남원시', '김제시', '완주군', '진안군', '무주군', '장수군', '임실군', '순창군', '고창군', '부안군'],
-    '전라남도': ['목포시', '여수시', '순천시', '나주시', '광양시', '담양군', '곡성군', '구례군', '고흥군', '보성군', '화순군', '장흥군', '강진군', '해남군', '영암군', '무안군', '함평군', '영광군', '장성군', '완도군', '진도군', '신안군'],
-    '경상북도': ['포항시', '경주시', '김천시', '안동시', '구미시', '영주시', '영천시', '상주시', '문경시', '경산시', '의성군', '청송군', '영양군', '영덕군', '청도군', '고령군', '성주군', '칠곡군', '예천군', '봉화군', '울진군', '울릉군'],
-    '경상남도': ['창원시', '진주시', '통영시', '사천시', '김해시', '밀양시', '거제시', '양산시', '의령군', '함안군', '창녕군', '고성군', '남해군', '하동군', '산청군', '함양군', '거창군', '합천군'],
-    '제주특별자치도': ['제주시', '서귀포시']
-  };
-
-  var sidoSel = $('#regionSido');
-  var sigunguSel = $('#regionSigungu');
-  var deviceSel = $('#device');
-  var serviceSel = $('#service');
-  var phoneInput = $('#phone');
-  var memoInput = $('#memo');
-  var memoCount = $('#memoCount');
-  var agreeInput = $('#agree');
-  var orderForm = $('#orderForm');
-  var formFoot = $('#formFoot');
-
-  if (sidoSel) {
-    Object.keys(REGIONS).forEach(function (sido) {
-      var opt = document.createElement('option');
-      opt.value = sido;
-      opt.textContent = sido;
-      sidoSel.appendChild(opt);
-    });
-
-    sidoSel.addEventListener('change', function () {
-      var list = REGIONS[sidoSel.value] || [];
-      sigunguSel.innerHTML = '<option value="">' + (list.length ? '선택' : '시·도를 먼저 선택') + '</option>';
-      list.forEach(function (g) {
-        var opt = document.createElement('option');
-        opt.value = g;
-        opt.textContent = g;
-        sigunguSel.appendChild(opt);
-      });
-      sigunguSel.disabled = !list.length;
-      clearFieldError(sidoSel);
-    });
-  }
-
-  if (memoInput && memoCount) {
-    memoInput.addEventListener('input', function () {
-      memoCount.textContent = String(memoInput.value.length);
-    });
-  }
-
-  if (formFoot && ORDER_API_URL) {
-    formFoot.textContent = '입력하신 정보는 오더 매칭 목적으로만 사용됩니다.';
-    var notice = $('#formNotice');
-    if (notice) notice.hidden = true;
-  }
-
-  function fieldOf(el) { return el ? el.closest('.field') : null; }
-  function markError(el) { var f = fieldOf(el); if (f) f.classList.add('is-error'); }
-  function clearFieldError(el) { var f = fieldOf(el); if (f) f.classList.remove('is-error'); }
-
-  [sidoSel, sigunguSel, deviceSel, serviceSel, phoneInput].forEach(function (el) {
-    if (!el) return;
-    el.addEventListener('change', function () { clearFieldError(el); });
-    el.addEventListener('input', function () { clearFieldError(el); });
-  });
-
-  function phoneOk(v) {
-    var digits = String(v || '').replace(/[^0-9]/g, '');
-    return /^0\d{8,10}$/.test(digits);
-  }
-
-  function orderPayload() {
-    return {
-      sido: sidoSel ? sidoSel.value : '',
-      sigungu: sigunguSel ? sigunguSel.value : '',
-      device: deviceSel ? deviceSel.value : '',
-      service: serviceSel ? serviceSel.value : '',
-      memo: memoInput ? memoInput.value.trim() : '',
-      phone: phoneInput ? phoneInput.value.trim() : '',
-      source: 'clean-toolbox',
-      createdAt: new Date().toISOString()
-    };
-  }
-
-  function orderText(payload) {
-    return [
-      '[케어툴박스 세척·수리 상담]',
-      '지역: ' + payload.sido + ' ' + payload.sigungu,
-      '기기: ' + payload.device,
-      '희망 서비스: ' + payload.service,
-      payload.memo ? '증상: ' + payload.memo : '증상: (메모 없음)',
-      '연락처: ' + payload.phone
-    ].join('\n');
-  }
-
-  if (orderForm) {
-    orderForm.addEventListener('submit', function (e) {
-      e.preventDefault();
-
-      var firstBad = null;
-      if (!sidoSel.value) { markError(sidoSel); firstBad = firstBad || sidoSel; }
-      if (!sigunguSel.value) { markError(sigunguSel); firstBad = firstBad || sigunguSel; }
-      if (!deviceSel.value) { markError(deviceSel); firstBad = firstBad || deviceSel; }
-      if (!serviceSel.value) { markError(serviceSel); firstBad = firstBad || serviceSel; }
-      if (!phoneOk(phoneInput.value)) { markError(phoneInput); firstBad = firstBad || phoneInput; }
-      if (!agreeInput.checked) {
-        toast('연락처 수집·이용 동의에 체크해 주세요.');
-        if (!firstBad) firstBad = agreeInput;
-      }
-
-      if (firstBad) {
-        try { firstBad.focus({ preventScroll: false }); } catch (err) { firstBad.focus(); }
-        if (!sidoSel.value || !sigunguSel.value || !deviceSel.value || !serviceSel.value || !phoneOk(phoneInput.value)) {
-          toast('표시된 항목을 확인해 주세요.');
-        }
-        return;
-      }
-
-      var payload = orderPayload();
-
-      if (!ORDER_API_URL) {
-        openModal(
-          '<h2 id="modalTitle">오더 매칭은 곧 열립니다</h2>' +
-          '<p class="modal__sub">지금은 사전 안내 단계라 <b>입력하신 내용은 어디에도 전송·저장되지 않았습니다.</b> 바로 상담이 필요하면 아래 내용을 복사해 DM으로 보내 주세요.</p>' +
-          '<div class="modal__notice">' + esc(payload.sido + ' ' + payload.sigungu + ' · ' + payload.device + ' · ' + payload.service) + '</div>' +
-          '<button type="button" class="btn-primary" data-copy="1" data-copy-text="' + escAttr(orderText(payload)) + '"><span>문의 내용 복사하기</span></button>' +
-          '<a class="btn-secondary" href="https://www.daangn.com/kr/local-profile/%ED%95%9C%EC%8A%A4%ED%99%88%EC%BC%80%EC%96%B4-1vm4bhryn8nq/" target="_blank" rel="noopener noreferrer nofollow">당근에서 한스홈케어 문의 ↗</a>' +
-          '<a class="btn-secondary" href="https://www.threads.com/@hans_homecare_" target="_blank" rel="noopener noreferrer nofollow">스레드 @hans_homecare_ 로 보내기 ↗</a>' +
-          '<div class="modal__related"><p>참고</p>' +
-            '<ul class="modal__list" style="margin-top:6px">' +
-              '<li><b>인천</b> 한스홈케어에서 바로 방문 가능 (평일 09:00–18:00)</li>' +
-              '<li><b>그 외 지역</b> 정식 오픈 때 가까운 파트너 기사님과 매칭</li>' +
-            '</ul>' +
-          '</div>' +
-          '<p class="modal__foot">정식 오픈하면 이 화면에서 접수 즉시 가까운 기사님께 전달됩니다.</p>'
-        );
-        return;
-      }
-
-      // 엔드포인트가 연결된 경우 (구글 시트 웹앱 / Supabase)
-      var submitBtn = orderForm.querySelector('.btn-order');
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = '접수 중…'; }
-
-      fetch(ORDER_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json().catch(function () { return {}; }); })
-        .then(function (json) {
-          if (json && json.ok === false) throw new Error(json.message || '접수 실패');
-          orderForm.reset();
-          if (memoCount) memoCount.textContent = '0';
-          sigunguSel.disabled = true;
-          sigunguSel.innerHTML = '<option value="">시·도를 먼저 선택</option>';
-          openModal(
-            '<h2 id="modalTitle">접수되었습니다</h2>' +
-            '<p class="modal__sub">확인 후 가까운 기사님을 매칭해 연락드릴게요. 영업시간 내 순차 안내됩니다.</p>' +
-            '<button type="button" class="btn-primary" data-close="1">확인</button>'
-          );
-        })
-        .catch(function () {
-          openModal(
-            '<h2 id="modalTitle">접수가 되지 않았어요</h2>' +
-            '<p class="modal__sub">잠시 뒤 다시 시도해 주세요. 급하시면 아래로 바로 문의하실 수 있습니다.</p>' +
-            '<a class="btn-primary" href="https://www.threads.com/@hans_homecare_" target="_blank" rel="noopener noreferrer nofollow">스레드로 문의하기 ↗</a>' +
-            '<button type="button" class="btn-secondary" data-close="1">닫기</button>'
-          );
-        })
-        .then(function () {
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '사전 접수 신청하기'; }
-        });
-    });
-  }
-
-  var partnerBtn = $('#partnerBtn');
-  if (partnerBtn) {
-    partnerBtn.addEventListener('click', function () {
-      openModal(
-        '<h2 id="modalTitle">전국 파트너 기사님 합류</h2>' +
-        '<p class="modal__sub">오더가 열리면 지역 기준으로 가까운 기사님께 먼저 알림이 갑니다. 지금은 명단을 미리 받아 두는 단계예요.</p>' +
-        '<ul class="modal__list">' +
-          '<li><b>자격</b> 에어컨·세탁기 분해 청소 또는 수리 경력 보유</li>' +
-          '<li><b>지역</b> 전국 · 활동 가능 시·군·구 등록</li>' +
-          '<li><b>진행</b> 오더 알림 → 수락 → 방문 견적 → 작업 완료</li>' +
-          '<li><b>정산</b> 오픈 시점에 별도 안내</li>' +
-        '</ul>' +
-        '<a class="btn-primary" href="https://www.threads.com/@hans_homecare_" target="_blank" rel="noopener noreferrer nofollow">스레드 DM으로 합류 문의 ↗</a>' +
-        '<a class="btn-secondary" href="https://link.inpock.co.kr/hak" target="_blank" rel="noopener noreferrer nofollow">문의 링크 모음 열기 ↗</a>' +
-        '<p class="modal__foot">문의 시 활동 지역과 경력 기간을 함께 적어 주시면 매칭 준비에 도움이 됩니다.</p>'
-      );
     });
   }
 

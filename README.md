@@ -1,6 +1,6 @@
 # 🧰 케어툴박스 (clean-toolbox)
 
-에어컨·세탁기 청소·수리 기사와 셀프 수리 사용자를 위한 **현장 공구 44종 큐레이션 + 쿠팡 파트너스 최저가 검색 + 전국 오더 확장 모듈**.
+에어컨·세탁기 청소·수리 기사와 셀프 수리 사용자를 위한 **현장 공구 44종 큐레이션 + 쿠팡 파트너스 최저가 검색 + 전국 세척·수리 오더(공식인증점 지도)**.
 
 - 라이브(예정): https://clean-toolbox.vercel.app
 - 스택: Vercel 무서버 — 정적 HTML/CSS/JS + Serverless Function 1개(`api/search.js`)
@@ -13,9 +13,17 @@ clean-toolbox/
 ├── index.html          # 화면 (카드/칩은 빌드 스크립트가 채움)
 ├── css/style.css       # 다크네이비 + 블루 + 화이트, 모바일 390px 우선
 ├── js/catalog.js       # 공구 44종 단일 데이터 소스 (이름·검색어·현장 팁)
-├── js/app.js           # 탭·필터·공구함(localStorage)·검색·오더 폼
+├── js/app.js           # 탭·필터·공구함(localStorage)·최저가 검색
+├── js/order.js         # 전국 오더 — 서비스 선택·지역 검색·SVG 지도·거리순 지점·견적 폼
+├── js/data/            # 전국 오더 데이터 (오더 탭을 열 때만 지연 로드, 약 270KB)
+│   ├── regions.js      #   시·도 / 시·군·구 2026.07 기준
+│   ├── dongs.js        #   읍·면·동 이름 + 대표 좌표
+│   ├── shapes.js       #   시군구 경계 SVG 좌표(차분 압축)
+│   ├── find.js         #   동네·주소 문자열 → 시·군·구/동 검색
+│   └── network.js      #   공식인증점 16곳 + 한스홈케어 + 본사 고객센터
 ├── api/search.js       # 쿠팡 파트너스 Open API 프록시 (HMAC-SHA256, 15분 캐시)
 ├── tools/build.mjs     # catalog.js → index.html 카드/칩 재생성
+├── tools/fetch-network.py  # 공식인증점 공개 목록 → js/data/network.js 재생성
 ├── tools/gen_og.py     # OG 카드(1200×630) 생성
 ├── assets/             # favicon.svg · og_card.jpg
 ├── robots.txt · sitemap.xml · blocked.html · vercel.json
@@ -27,7 +35,7 @@ clean-toolbox/
 |---|---|
 | 🧰 필수 공구함 | 카테고리 칩 7개(전체·에어컨 세척·세탁기 분해·수리·전동·기본공구·약품·분무기·보양·안전·마무리·입문자 추천), 공구 44종 카드, 현장 팁, `실시간 최저가` / `공구함에 담기`, FAQ |
 | 🔍 최저가 검색 · 내 공구함 | 자유 검색 + 추천 검색어, 공구함 자동완성, 로켓배송만 보기, 정렬(최저가·높은가격·로켓 우선), 최저가 배지, 담은 공구 체크리스트·목록 복사(쿠팡 링크 포함 복사) |
-| 🛠️ 전국 세척·수리 오더 | 시·도/시·군·구 연동 선택, 기기 6종, 서비스 3종, 증상 메모(300자), 연락처, 동의 체크 → 오픈 준비 중 안내 + 문의 내용 복사, 인천 즉시 방문 카드(한스홈케어 당근 업체), 파트너 기사 합류 배너 |
+| 🛠️ 전국 세척·수리 오더 | 서비스 3종(세탁기 수리·세탁기 청소·에어컨 청소) 선택 → 동네·주소 검색 / 📍 내 위치 / 전국·시군구 인터랙티브 지도 → 거리순(`약 N km`) 공식인증점 카드(💬 문자·📞 전화·미니홈피) → 인천 한스홈케어 카드 → 빠른 견적 접수(기기·증상·연락처) → 오픈 준비 중 안내 + 문의 내용 복사 · 파트너 합류 배너 |
 
 ## 카탈로그 고치기
 
@@ -71,9 +79,26 @@ GET /api/search?keyword=허브너트 38mm&limit=10&subId=cleantoolbox
 
 키를 넣지 않아도 사이트는 정상 동작하며, 최저가 버튼이 쿠팡 검색(파트너스 태그 포함)으로 연결된다.
 
+## 전국 오더 데이터 (js/data/)
+
+- 지도 경계·동네 좌표: 통계청 SGIS(공공누리 제1유형) 기반 [vuski/admdongkor](https://github.com/vuski/admdongkor) ·
+  [mapcn-kr](https://github.com/DevMinGeonPark/mapcn-kr) (CC BY 4.0, 2026-07-01 기준). 화면 하단에 출처를 표시한다.
+- 지점: 세수해 공식인증점 공개 목록(`https://sesuhae-map.pages.dev/api/members`)을 2026-12-03에 받아
+  `js/data/network.js`로 저장했다. 런타임에 외부 API를 호출하지 않는다.
+- `한스홈케어`(인천 미추홀구, 케어툴박스 운영)는 전화번호 대신 당근·스레드·견적 폼으로 연결한다.
+- 지점 목록을 새로 고칠 때만:
+
+```bash
+python3 tools/fetch-network.py    # → js/data/network.js
+```
+
+- 서비스 3종(`repair`·`wclean`·`aclean`)과 표시 태그(본사·우수 공식인증점·직접 운영)는 `tools/fetch-network.py` 상단에서 정의한다.
+- 공유 링크: `https://clean-toolbox.vercel.app/?s=repair` (wclean·aclean) 로 오더 탭이 바로 열린다.
+- 위치 권한: `vercel.json`의 `Permissions-Policy`가 `geolocation=(self)`라야 「📍 내 위치」가 동작한다(`()`이면 차단).
+
 ## 오더 접수 연결 (확장 지점)
 
-`js/app.js` 상단:
+`js/order.js` 상단:
 
 ```js
 var ORDER_API_URL = '';   // 구글 시트 웹앱 URL 또는 Supabase Edge Function URL
@@ -85,17 +110,19 @@ var ORDER_API_URL = '';   // 구글 시트 웹앱 URL 또는 Supabase Edge Funct
 
 지금 바로 문의할 수 있는 경로는 오더 탭 상단 카드와 모달에서 **당근 동네업체 `한스홈케어`**(`daangn.com/kr/local-profile/한스홈케어-1vm4bhryn8nq`), 스레드 `@hans_homecare_`, 인포크 `link.inpock.co.kr/hak` 로 연결된다.
 
-## 검증 (2026-12-03)
+## 검증 (2026-12-03 · 전국 오더 통합 후)
 
 - `python3 tests/test_api.py` → **14/14** (데모·인증·서명·캐시·한도·오류 경로)
-- `qa/run_qa.py` (Playwright, 390×844·360·320·1280×800, 라이브 목 API·JS 꺼짐 포함) → **69/69**
-  - 탭·칩 필터(10/15종)·담기 토글·localStorage·모달(데모/라이브)·자동완성·검색 정렬·로켓 필터·최저가 배지·목록/링크 복사·오더 검증·준비 중 모달·가로 오버플로·콘솔 에러 0
-  - 스크린샷: `qa/shots/` (모바일 10장 · PC 5장)
+- `qa/run_qa.py` (Playwright, 390×844·360·320·1280×800, 라이브 목 API·JS 꺼짐 포함) → **107/107**
+  - 공구함: 칩 필터(10/15종)·담기 토글·localStorage·모달(데모/라이브)·자동완성·검색 정렬·로켓 필터·최저가 배지·목록/링크 복사
+  - 전국 오더: 서비스 3종·전국 지도 16개 시·도·경기 31개 시군구·지역 검색(동탄)·거리순 지점 카드·문자/전화 링크(`sms:`·`tel:`)·미니홈피 링크·인천 본사/한스홈케어·견적 폼 자동 채움·준비 중 모달·`?s=` 공유 링크·해시 진입
+  - 가로 오버플로 390/360/320·PC 2단 레이아웃·콘솔 에러 0
+  - 스크린샷: `qa/shots/` (모바일 14장 · PC 4장)
 
 ## 접근·SEO
 
 - `robots.txt`: 네이버 Yeti·구글·빙·다음 허용, GPTBot·ClaudeBot·CCBot 등 AI 크롤러 차단, `/api/` 차단.
-- `vercel.json`: AI 크롤러 UA → 307 `/blocked.html`, 보안 헤더(nosniff·SAMEORIGIN·Referrer-Policy·Permissions-Policy), `/api/*` noindex.
+- `vercel.json`: AI 크롤러 UA → 307 `/blocked.html`, 보안 헤더(nosniff·SAMEORIGIN·Referrer-Policy·Permissions-Policy — 위치만 self 허용), `/api/*` noindex.
 - `index.html`: canonical·OG·Twitter 카드, JSON-LD(WebSite·Organization·FAQPage — 화면 FAQ와 동일 문장).
 - 카드는 JS가 아니라 **빌드 시 HTML로** 들어가 네이버 크롤러도 44종을 그대로 읽는다.
 
