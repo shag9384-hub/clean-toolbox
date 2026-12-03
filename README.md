@@ -20,7 +20,7 @@ clean-toolbox/
 │   ├── dongs.js        #   읍·면·동 이름 + 대표 좌표
 │   ├── shapes.js       #   시군구 경계 SVG 좌표(차분 압축)
 │   ├── find.js         #   동네·주소 문자열 → 시·군·구/동 검색
-│   └── network.js      #   공식인증점 16곳 + 한스홈케어 + 본사 고객센터
+│   └── network.js      #   공식인증점 15곳 + 한스홈케어 + 본사 고객센터
 ├── api/search.js       # 쿠팡 파트너스 Open API 프록시 (HMAC-SHA256, 15분 캐시)
 ├── tools/build.mjs     # catalog.js → index.html 카드/칩 재생성
 ├── tools/fetch-network.py  # 공식인증점 공개 목록 → js/data/network.js 재생성
