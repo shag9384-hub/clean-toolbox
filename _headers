@@ -1,0 +1,18 @@
+# Cloudflare Pages 헤더 설정 — vercel.json 의 headers 이전
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()
+
+/blocked.html
+  X-Robots-Tag: noindex, nofollow
+
+# 미들웨어가 /blocked.html 을 확장자 없는 자산 경로(/blocked)로 내부 요청하므로 같은 규칙을 둔다.
+/blocked
+  X-Robots-Tag: noindex, nofollow
+
+# /api/* 응답 헤더(X-Robots-Tag: noindex)는 Functions 응답이라 functions/api/*.js 어댑터에서 붙인다.
+/api/*
+  X-Robots-Tag: noindex
